@@ -10,7 +10,35 @@
     <header>
       <h1>Mergington High School</h1>
       <h2>Extracurricular Activities</h2>
+      <button id="user-icon" class="user-icon">👤</button>
     </header>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="modal hidden">
+      <div class="modal-content">
+        <h3>Teacher Login</h3>
+        <form id="login-form">
+          <div class="form-group">
+            <label for="username">Username:</label>
+            <input type="text" id="username" required placeholder="Enter username" />
+          </div>
+          <div class="form-group">
+            <label for="password">Password:</label>
+            <input type="password" id="password" required placeholder="Enter password" />
+          </div>
+          <button type="submit">Login</button>
+        </form>
+        <div id="login-message" class="hidden"></div>
+        <button id="close-modal" class="close-modal">Close</button>
+      </div>
+    </div>
+
+    <!-- User Menu -->
+    <div id="user-menu" class="user-menu hidden">
+      <p id="logged-user-info"></p>
+      <button id="logout-btn">Logout</button>
+      <button id="close-menu" class="close-menu">Close</button>
+    </div>
 
     <main>
       <section id="activities-container">

@@ -9,6 +9,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 import os
+import json
+import secrets
 from pathlib import Path
 
 app = FastAPI(title="Mergington High School API",
@@ -18,6 +20,17 @@ app = FastAPI(title="Mergington High School API",
 current_dir = Path(__file__).parent
 app.mount("/static", StaticFiles(directory=os.path.join(Path(__file__).parent,
           "static")), name="static")
+
+# Load teacher credentials from JSON file
+def load_teachers():
+    teachers_file = os.path.join(Path(__file__).parent, "teachers.json")
+    with open(teachers_file, 'r') as f:
+        return json.load(f)
+
+teachers_data = load_teachers()
+
+# In-memory session storage (maps session_id to username)
+sessions = {}
 
 # In-memory activity database
 activities = {
@@ -83,6 +96,39 @@ def root():
     return RedirectResponse(url="/static/index.html")
 
 
+@app.post("/login")
+def login(username: str, password: str):
+    """Authenticate a teacher and create a session"""
+    # Check credentials
+    for teacher in teachers_data["teachers"]:
+        if teacher["username"] == username and teacher["password"] == password:
+            # Create session
+            session_id = secrets.token_urlsafe(32)
+            sessions[session_id] = username
+            return {"session_id": session_id, "message": f"Logged in as {username}"}
+    
+    raise HTTPException(status_code=401, detail="Invalid credentials")
+
+
+@app.post("/logout")
+def logout(session_id: str):
+    """Logout a teacher"""
+    if session_id not in sessions:
+        raise HTTPException(status_code=401, detail="Invalid session")
+    
+    del sessions[session_id]
+    return {"message": "Logged out successfully"}
+
+
+@app.get("/check-session")
+def check_session(session_id: str = None):
+    """Check if a session is active"""
+    if not session_id or session_id not in sessions:
+        return {"authenticated": False}
+    
+    return {"authenticated": True, "username": sessions[session_id]}
+
+
 @app.get("/activities")
 def get_activities():
     return activities
@@ -111,8 +157,12 @@ def signup_for_activity(activity_name: str, email: str):
 
 
 @app.delete("/activities/{activity_name}/unregister")
-def unregister_from_activity(activity_name: str, email: str):
-    """Unregister a student from an activity"""
+def unregister_from_activity(activity_name: str, email: str, session_id: str = None):
+    """Unregister a student from an activity (requires teacher login)"""
+    # Check authentication
+    if not session_id or session_id not in sessions:
+        raise HTTPException(status_code=401, detail="Unauthorized - teacher login required")
+    
     # Validate activity exists
     if activity_name not in activities:
         raise HTTPException(status_code=404, detail="Activity not found")
